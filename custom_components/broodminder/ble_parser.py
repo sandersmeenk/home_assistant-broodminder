@@ -37,13 +37,16 @@ from .const import (
     IDX_WL2_SM1,
     IDX_WR2_SM2,
     IDX_WR2_SM3,
+    KG_PER_POUND,
     MANUFACTURER,
     MANUFACTURER_ID,
     MIN_PAYLOAD_LEN,
     MODEL_T,
     MODEL_TH,
     NO_HUMIDITY_MODELS,
+    POUND_WEIGHT_MODELS,
     REALTIME_MODELS,
+    REALTIME_TOTAL_WEIGHT_MODELS,
     SCALE_MODELS,
     SENSOR_HUM,
     SENSOR_PERCENTAGE_MAXIMUM,
@@ -160,8 +163,11 @@ def _parse_weight_kg(model: int, raw: int | None, *, extra_channel: bool = False
     if extra_channel and raw == WEIGHT_RAW_NOT_CONNECTED:
         return None
 
-    # Signed with -32767 offset; then scale 1/100 (kg)
-    return (raw - 32767) / 100.0
+    # Signed with -32767 offset; then scale 1/100 (kg, or pounds for some models)
+    weight = (raw - 32767) / 100.0
+    if model in POUND_WEIGHT_MODELS:
+        return round(weight * KG_PER_POUND, 3)
+    return weight
 
 
 def _parse_swarm_time(model: int, raw: int | None) -> datetime | None:
@@ -239,7 +245,7 @@ def parse_manufacturer_data(address: str, mfg_data: dict[int, bytes]) -> Manufac
 
     # Realtime total shares its low byte with the swarm state below
     weight_realtime_total_kg = None
-    if model in REALTIME_MODELS:
+    if model in REALTIME_TOTAL_WEIGHT_MODELS:
         weight_realtime_total_kg = _parse_weight_kg(
             model, _u16(payload, IDX_RT_TOTAL_L_OR_SWARM_STATE, IDX_RT_TOTAL_H)
         )

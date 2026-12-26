@@ -42,6 +42,7 @@ In theory this means it should work with the following devices (model numbers in
 * BroodMinder-T internal hive monitor (`41`, `47`)
 * BroodMinder-TH internal hive monitor (`42`, `56`)
 * BroodMinder-W hive scale: the original W (`43`) and the W+ (`57`)
+* BroodMinder-W5 hive scale (`57`, the same model number as the W+)
 * BroodMinder-W3 and W4 hive scales (`49`)
 * BroodMinder DIY scales (`58`)
 
@@ -52,11 +53,6 @@ Partially supported:
 * Hub WiFi (`60`)
 * BeeDar (`63`)  
 These partially supported devices are recognised and show up as devices, but only with basic sensors. Their advertisements are still unknown, so the values may not be meaningful, and the BeeDar's bee count isn't shown.
-
-Not supported (yet):
-
-* BroodMinder-W5 hive scale  
-Its model number is unknown, so it shows up as an "Unknown" device without weight sensors.
 
 Physically verified:
 
@@ -85,13 +81,13 @@ BroodMinder model number.
 | Swarm time               | ✓      | ✓      | ✓       | ✓       |        |        |            |          |             |                                                |
 | Weight left              |        |        |         |         | ✓      | ✓      | ✓          | ✓        |             |                                                |
 | Weight right             |        |        |         |         | ✓      | ✓      | ✓          | ✓        |             |                                                |
-| Weight left 2            |        |        |         |         |        | ✓      | ✓          | ✓        |             |                                                |
-| Weight right 2           |        |        |         |         |        | ✓      | ✓          | ✓        |             |                                                |
-| Weight realtime          |        |        |         |         | ✓ ¹    | ✓      | ✓          | ✓        |             |                                                |
+| Weight left 2            |        |        |         |         |        |        | ✓          | ✓        |             |                                                |
+| Weight right 2           |        |        |         |         |        |        | ✓          | ✓        |             |                                                |
+| Weight realtime          |        |        |         |         | ✓ ¹    | ✓ ¹    | ✓          | ✓        |             |                                                |
 
-¹ The original BroodMinder-W (model 43) doesn't send a total weight. It sits under one side of
-the hive and measures half its weight, so the integration calculates Weight realtime as
-2 × (Weight left + Weight right). It only appears when both sides report a weight.
+¹ The BroodMinder-W (model 43), W+ and W5 (both model 57) don't send a total weight. They sit
+under one side of the hive and measure half its weight, so the integration calculates Weight
+realtime as 2 × (Weight left + Weight right). It only appears when both sides report a weight.
 
 The SubHub, hubs and BeeDar haven't been tested: their sensors use the standard
 advertisement format, which these devices may not follow.
@@ -165,12 +161,12 @@ about 15 to 20 minutes after a restart.
   This indicates the measured weight of the hive, per side of the scale, in kilograms.
 
 * **Weight left 2, weight right 2**  
-  The weight on the extra load cells of scales that have them (models `49`, `57` and `58`).
+  The weight on the extra load cells of scales that have them (models `49` and `58`).
 
 * **Weight realtime**  
   The total weight of the hive in kilograms, as sent by the scale.
-  The original BroodMinder-W (model `43`) weighs one side of the hive and doesn't send a total,
-  so for this scale it is calculated as 2 × (weight left + weight right).
+  The BroodMinder-W (model `43`), W+ and W5 (both model `57`) weigh one side of the hive and
+  don't send a total, so for these scales it is calculated as 2 × (weight left + weight right).
 
 
 ## Brood estimate (experimental)

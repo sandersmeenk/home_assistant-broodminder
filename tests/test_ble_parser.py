@@ -342,93 +342,86 @@ def test_GIVEN_th_56_WHEN_parse_THEN_reports_extended_fields() -> None:
     assert entities[SENSOR_SWARM_TIME] is None
 
 
-def test_GIVEN_scale_w_57_WHEN_parse_THEN_reports_extended_fields() -> None:
-    """Validate the extra PRIMARY fields and their entities for model W.
+def _scale_w5_payload() -> bytearray:
+    """Advertisement of a real W5 (model 57), exported by MyBroodMinder as 59.90 lb, x 2."""
+    payload = bytearray(21)
+    payload[0] = 0x39  # model 57
+    payload[1] = 0x40  # v.minor
+    payload[2] = 0x04  # v.major
+    payload[3] = 0x8C  # realtime temperature LSB: 0x148C = 5260 -> 2.60 °C
+    payload[4] = 0x64  # battery: 100%
+    payload[5] = 0x12  # elapsed LSB: 0x1312 = 4882
+    payload[6] = 0x13  # elapsed MSB
+    payload[7] = 0x99  # temperature LSB: 0x1599 = 5529 -> 5.29 °C
+    payload[8] = 0x15  # temperature MSB
+    payload[9] = 0x14  # realtime temperature MSB
+    payload[10] = 0x65  # weight left LSB: 0x9765 = 32767 + 5990 -> 59.90 lb
+    payload[11] = 0x97  # weight left MSB
+    payload[12] = 0xFF  # weight right LSB: 0x7FFF -> 0.00 lb
+    payload[13] = 0x7F  # weight right MSB
+    payload[14] = 0x59  # humidity: 89%
+    payload[15] = 0x00  # weight left 2 LSB: not sent by this model
+    payload[16] = 0x00  # weight left 2 MSB
+    payload[17] = 0x00  # weight right 2 LSB: not sent by this model
+    payload[18] = 0x00  # weight right 2 MSB
+    payload[19] = 0x00  # realtime total LSB: not a weight on this model
+    payload[20] = 0x01  # realtime total MSB
+    return payload
 
-    Covers:
-    - Elapsed seconds (bytes 15-16 overall → indices 5-6)
-    - Weight L / Weight R (bytes 20-23 overall → indices 10-13)
-    - Humidity (byte 24 → index 14)
-    - SM time (bytes 25-28 → indices 15-18)
-    - Realtime total weight (bytes 29-30 → indices 19-20)
-    - Swarm state (byte 29 → index 19, raw).
-    """
-    payload = bytearray(21)  # we need up to index 20 inclusive
-    # Header-ish
-    payload[0] = 57  # model
-    payload[1] = 2  # ver minor
-    payload[2] = 1  # ver major
 
-    # Battery %
-    payload[4] = 100
+def test_GIVEN_real_scale_w5_advertisement_WHEN_parse_THEN_weights_match_export() -> None:
+    """Verifies model 57 converts its weights from pounds and gets a calculated total."""
 
-    # Elapsed seconds: 0x1234 -> 4660 s (indices 5-6)
-    payload[5] = 0x34
-    payload[6] = 0x12
+    adv = {MANUFACTURER_ID: bytes(_scale_w5_payload())}
+    parsed = parse_manufacturer_data("AA:BB:CC:57:00:01", adv)
+    assert parsed is not None
+    assert parsed.model_name == "Scale W"
+    assert parsed.firmware == "4.64"
 
-    # Primary temperature: raw 0x1403 = 5123 -> 1.23 C (indices 7-8)
-    payload[7] = 0x03
-    payload[8] = 0x14
+    entities = extract_entities(parsed)
+    assert set(entities) == {
+        BATTERY_VOLTAGE_BASED,
+        SENSOR_HUM,
+        SENSOR_SAMPLE_COUNT,
+        SENSOR_TEMP,
+        SENSOR_TEMP_RT,
+        SENSOR_WEIGHT_L,
+        SENSOR_WEIGHT_R,
+        SENSOR_WEIGHT_REALTIME,
+    }
+    assert entities[BATTERY_VOLTAGE_BASED] == 100
+    assert entities[SENSOR_HUM] == 89
+    assert entities[SENSOR_SAMPLE_COUNT] == 4882
+    assert entities[SENSOR_TEMP] == 5.29
+    assert entities[SENSOR_TEMP_RT] == 2.6
+    assert entities[SENSOR_WEIGHT_L] == 27.17  # 59.90 lb
+    assert entities[SENSOR_WEIGHT_R] == 0.0
+    assert entities[SENSOR_WEIGHT_REALTIME] == 54.34  # 2 x 59.90 = 119.80 lb
 
-    # Humidity 55% (index 14)
-    payload[14] = 55
 
-    # Weight Left: 12.34 kg -> raw = 32767 + 1234 = 34001 = 0x84D1 (indices 10-11)
-    payload[10] = 0xD1  # low
-    payload[11] = 0x84  # high
+def test_GIVEN_later_scale_w5_advertisement_WHEN_parse_THEN_values_match_export() -> None:
+    """Verifies a second one, exported as 52.95 °F, 96% charge remaining and 59.89 lb, x 2."""
 
-    # Weight Right: 5.00 kg -> raw = 32767 + 500 = 33267 = 0x81F3 (indices 12-13)
-    payload[12] = 0xF3  # low
-    payload[13] = 0x81  # high
+    payload = _scale_w5_payload()
+    payload[3] = 0x11  # realtime temperature LSB: 0x1811 = 6161 -> 11.61 °C
+    payload[4] = 0x7C  # battery: charge remaining 96%
+    payload[5] = 0x2B  # elapsed LSB: 0x132B = 4907
+    payload[7] = 0x14  # temperature LSB: 0x1814 = 6164 -> 11.64 °C
+    payload[8] = 0x18  # temperature MSB
+    payload[9] = 0x18  # realtime temperature MSB
+    payload[10] = 0x64  # weight left LSB: 0x9764 = 32767 + 5989 -> 59.89 lb
 
-    # SM time: choose 0x00FFFFFF (indices 15-18), while making L2/R2 sentinel -> None
-    # (first pair 0xFFFF and second pair 0xFFFF are invalid weights)
-    payload[15] = 0xFF
-    payload[16] = 0xFF
-    payload[17] = 0xFF
-    payload[18] = 0x00  # little-endian => 0x00FFFFFF = 16777215
-
-    # Realtime total weight / Swarm state:
-    # Total weight 20.00 kg -> raw = 32767 + 2000 = 34767 = 0x87CF (indices 19-20)
-    # Also means swarm_state byte (index 19) == 0xCF (207)
-    payload[19] = 0xCF  # low / swarm_state
-    payload[20] = 0x87  # high
-
-    adv = {MANUFACTURER_ID: bytes(payload)}
-    parsed = parse_manufacturer_data("22:33:44:55:66:77", adv)
+    parsed = parse_manufacturer_data("AA:BB:CC:57:00:01", {MANUFACTURER_ID: bytes(payload)})
     assert parsed is not None
 
-    # Core fields
-    assert parsed.device_name == "BroodMinder-Scale W 55:66:77"
-    assert parsed.model == 57
-    assert parsed.battery_percent == 100
-    assert parsed.humidity_percent == 55
-    assert parsed.temperature_c is not None
-    assert abs(parsed.temperature_c - 1.23) < 1e-6
-
-    # Extended fields
-    assert parsed.elapsed_s == 0x1234
-    assert parsed.weight_l_kg is not None
-    assert abs(parsed.weight_l_kg - 12.34) < 1e-6
-    assert parsed.weight_r_kg is not None
-    assert abs(parsed.weight_r_kg - 5.00) < 1e-6
-    assert parsed.swarm_time_utc is None
-    assert parsed.swarm_time_supported is False
-    assert parsed.weight_realtime_total_kg is not None
-    assert abs(parsed.weight_realtime_total_kg - 20.00) < 1e-6
-    assert parsed.swarm_state_numeric is None
-
-    # Verify entity export
     entities = extract_entities(parsed)
-    assert entities[BATTERY_VOLTAGE_BASED] == 100
-    assert entities[SENSOR_HUM] == 55
-    assert math.isclose(entities[SENSOR_TEMP], 1.23, abs_tol=1e-6)
-    assert entities[SENSOR_SAMPLE_COUNT] == 0x1234
-    assert math.isclose(entities[SENSOR_WEIGHT_L], 12.34, abs_tol=1e-6)
-    assert math.isclose(entities[SENSOR_WEIGHT_R], 5.00, abs_tol=1e-6)
-    assert math.isclose(entities[SENSOR_WEIGHT_REALTIME], 20.00, abs_tol=1e-6)
-    assert SENSOR_SWARM_STATE not in entities
-    assert SENSOR_SWARM_TIME not in entities
+    assert entities[BATTERY_CHARGE_REMAINING] == 96
+    assert entities[SENSOR_SAMPLE_COUNT] == 4907
+    assert entities[SENSOR_TEMP] == 11.64
+    assert entities[SENSOR_TEMP_RT] == 11.61
+    assert entities[SENSOR_WEIGHT_L] == 27.166  # 59.89 lb
+    assert entities[SENSOR_WEIGHT_R] == 0.0
+    assert entities[SENSOR_WEIGHT_REALTIME] == 54.33  # 2 x 59.89 = 119.78 lb
 
 
 def _t_payload_with_swarm_time(swarm_time_unix: int) -> bytes:
@@ -590,7 +583,7 @@ def test_GIVEN_raw_weight_WHEN_parse_THEN_main_and_extra_channels_decode_it(
     """Verifies which raw weight values are a weight on the main and extra channels."""
 
     payload = bytearray(21)
-    payload[0] = 57  # model: Scale W with extra channels
+    payload[0] = 58  # model: DIY, with extra channels
     payload[4] = 80  # battery %
     payload[10] = raw & 0xFF  # weight left LSB
     payload[11] = raw >> 8  # weight left MSB
@@ -614,7 +607,6 @@ def test_GIVEN_raw_weight_WHEN_parse_THEN_main_and_extra_channels_decode_it(
     ("model", "model_name", "has_humidity"),
     [
         (49, "Scale W3/W4", False),
-        (57, "Scale W", True),
         (58, "DIY", True),
     ],
 )

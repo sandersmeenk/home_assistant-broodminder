@@ -65,15 +65,26 @@ NO_HUMIDITY_MODELS = {41, 47, 49, 52}
 # Models with weight channels in adv payload:
 SCALE_MODELS = MODEL_W | MODEL_W3_W4 | MODEL_DIY
 
-# Models with realtime temperature and realtime total weight (docs: "SM & XLR"):
+# Models with realtime temperature (docs: "SM & XLR"):
 REALTIME_MODELS = {47, 49, 56, 57, 58}
 
-# Models with extra weight channels instead of SM time (docs: "XLR"):
-EXTRA_WEIGHT_MODELS = {49, 57, 58}
+# Models with extra weight channels instead of SM time. The docs ("XLR") list model 57 (W+ and
+# W5) too, but a real W5 (firmware 4.64) sends 0x0000 for them, which isn't a weight
+EXTRA_WEIGHT_MODELS = {49, 58}
 
-# Scale W (43) sends no total: it measures half the hive, so total = 2 x (left + right)
-CALCULATED_TOTAL_WEIGHT_MODELS = {43}
+# Models sending a realtime total weight. The docs ("XLR") list model 57 here too, but a real W5
+# sends 0x0100, which isn't a weight
+REALTIME_TOTAL_WEIGHT_MODELS = {49, 58}
+
+# Scales W (43), W+ and W5 (both 57) send no total: they measure half the hive, so
+# total = 2 x (left + right)
+CALCULATED_TOTAL_WEIGHT_MODELS = {43, 57}
 HALF_HIVE_WEIGHT_FACTOR = 2
+
+# Models sending weights in pounds. The docs give no unit; the raw weight of a real W5 (57) is
+# the weight MyBroodMinder exports for it in pounds
+POUND_WEIGHT_MODELS = {57}
+KG_PER_POUND = 0.45359237
 
 # Raw temperature value without a reading
 TEMP_RAW_INVALID = 0xFFFF
