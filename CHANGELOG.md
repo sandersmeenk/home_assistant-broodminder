@@ -8,6 +8,26 @@ project uses [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 For a more detailed description of the features, see the README.md
 
 
+## [0.5.1] - Unreleased
+
+### Fixed
+
+- **Breaking:** The BroodMinder-W5 and W+ scales (both model 57) now show the right weights.
+  Weight realtime showed about -325 kg on the W5, because it doesn't send a total: it's now
+  twice the left plus right weight, like on the original BroodMinder-W. Weight left and Weight
+  right are now converted from pounds, which these scales send. The sensors keep their entity
+  IDs, but their history mixes the old values with the new ones.
+
+### Removed
+
+- The BroodMinder-W5 and W+ scales no longer get Weight left 2 and Weight right 2, which showed
+  about -328 kg on the W5: it doesn't send them. If you already had them, you can delete them in
+  Home Assistant.
+
+### Documentation
+
+- The BroodMinder-W5 scale is now listed as supported: it uses model number 57, like the W+.
+
 ## [0.5.0] - 2026-11-08
 
 ### Added
@@ -147,6 +167,7 @@ First release.
 - Sensors for battery, temperature, realtime temperature, humidity, weight (per scale side
   and total), sample count, swarm state and swarm time, depending on the BroodMinder model.
 
+[0.5.1]: https://github.com/sandersmeenk/home_assistant-broodminder/compare/0.5.0...develop
 [0.5.0]: https://github.com/sandersmeenk/home_assistant-broodminder/compare/0.4.0...0.5.0
 [0.4.0]: https://github.com/sandersmeenk/home_assistant-broodminder/compare/0.3.0...0.4.0
 [0.3.0]: https://github.com/sandersmeenk/home_assistant-broodminder/compare/0.2.0...0.3.0

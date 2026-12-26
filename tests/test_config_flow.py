@@ -88,12 +88,12 @@ def _th_payload(temp_c: float = 25.0) -> bytes:
 
 def _scale_payload() -> bytes:
     payload = _payload(model=57, battery=80, temp_c=15.0)
-    _le16(payload, 10, 11, 32767 + 2000)  # left 20.00 kg
-    _le16(payload, 12, 13, 32767 + 2150)  # right 21.50 kg
+    _le16(payload, 10, 11, 32767 + 5990)  # left 59.90 lb
+    _le16(payload, 12, 13, 32767 + 0)  # right 0.00 lb
     payload[14] = 60  # humidity
-    _le16(payload, 15, 16, 0x7FFF)  # left 2: not connected
-    _le16(payload, 17, 18, 0x7FFF)  # right 2: not connected
-    _le16(payload, 19, 20, 32767 + 4150)  # realtime total 41.50 kg
+    _le16(payload, 15, 16, 0x0000)  # left 2: not sent by model 57
+    _le16(payload, 17, 18, 0x0000)  # right 2: not sent by model 57
+    _le16(payload, 19, 20, 0x0100)  # realtime total: not a weight on model 57
     return bytes(payload)
 
 
@@ -224,11 +224,11 @@ async def test_GIVEN_three_broodminders_WHEN_discovered_THEN_entries_devices_and
     assert hass.states.get(f"{th}_sample_count").state == "1234"
     assert hass.states.get(f"{th}_weight_left") is None
 
-    # Scale W: weights, but unconnected second channels are not created
+    # Scale W5: weights converted to kg and a calculated total, but no second channels
     scale = "sensor.broodminder_scale_w_00_00_02"
-    assert float(hass.states.get(f"{scale}_weight_left").state) == 20.0
-    assert float(hass.states.get(f"{scale}_weight_right").state) == 21.5
-    assert float(hass.states.get(f"{scale}_weight_realtime").state) == 41.5
+    assert float(hass.states.get(f"{scale}_weight_left").state) == 27.17
+    assert float(hass.states.get(f"{scale}_weight_right").state) == 0.0
+    assert float(hass.states.get(f"{scale}_weight_realtime").state) == 54.34
     assert hass.states.get(f"{scale}_weight_left").attributes["unit_of_measurement"] == "kg"
     assert hass.states.get(f"{scale}_weight_left_2") is None
     assert hass.states.get(f"{scale}_weight_right_2") is None
@@ -361,7 +361,6 @@ async def test_GIVEN_scale_w_43_WHEN_advertising_THEN_only_sent_values_and_calcu
     ("model", "prefix", "has_humidity"),
     [
         (49, "sensor.broodminder_scale_w3_w4_00_00_05", False),
-        (57, "sensor.broodminder_scale_w_00_00_05", True),
         (58, "sensor.broodminder_diy_00_00_05", True),
     ],
 )
