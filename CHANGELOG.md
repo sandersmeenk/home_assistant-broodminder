@@ -15,8 +15,9 @@ For a more detailed description of the features, see the README.md
 - **Breaking:** The BroodMinder-W5 and W+ scales (both model 57) now show the right weights.
   Weight realtime showed about -325 kg on the W5, because it doesn't send a total: it's now
   twice the left plus right weight, like on the original BroodMinder-W. Weight left and Weight
-  right are now converted from pounds, which these scales send. The sensors keep their entity
-  IDs, but their history mixes the old values with the new ones.
+  right are now converted from pounds, which these scales send. Dashboards and automations keep
+  working, but graphs will show a sudden jump on the day you update, because older readings aren't
+  corrected.
 
 ### Removed
 
